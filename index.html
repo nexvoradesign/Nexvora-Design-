@@ -50,7 +50,7 @@ h2{font-size:17px}
 .kpi{position:relative;overflow:hidden;transition:.2s}
 .kpi:hover{border-color:var(--green);transform:translateY(-2px)}
 .kpi span{color:var(--muted);font-size:13px}
-.kpi strong{display:block;font-size:24px;margin-top:6px;letter-spacing:-.4px}
+.kpi strong{display:block;font-size:21px;margin-top:6px;letter-spacing:-.4px}
 .kpi small{color:var(--muted);font-size:12px}
 .kpi.accent strong{color:var(--green2)}
 .two{grid-template-columns:1fr 1fr}
@@ -246,6 +246,34 @@ dialog::backdrop{background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(7px);bac
   .card,dialog,.login-card{background:#1b1b20}.sidebar{background:#141417}
 }
 
+/* ===== Monthly view ===== */
+.monthbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 14px;margin-bottom:18px;border-radius:16px}
+.monthbar .lbl{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.8px;margin-right:2px}
+.monthbar select{width:auto;min-width:190px;padding:8px 12px;font-weight:600}
+.monthbar .sp{flex:1}
+.monthbar .btn.sm{padding:6px 12px;font-size:16px;line-height:1}
+.month-head{grid-column:1/-1;display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px 14px;align-items:baseline;padding:8px 4px 4px;margin-top:4px;border-bottom:1px solid rgba(255,255,255,.1)}
+.month-head:first-child{margin-top:0}
+.month-head b{font-size:15px;color:var(--green2)}
+.month-head span{color:var(--muted);font-size:12.5px}
+.mrow{display:grid;grid-template-columns:150px 120px 90px 1.6fr 160px;gap:10px 14px;align-items:center;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid rgba(255,255,255,.07);border-radius:10px;padding:12px 10px;color:var(--text);transition:.18s}
+.mrow:last-child{border-bottom:0}
+.mrow:hover{background:rgba(255,255,255,.06)}
+.mrow.active{background:rgba(34,197,94,.13);box-shadow:inset 0 0 0 1px rgba(74,222,128,.35)}
+.mrow small{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.6px}
+.mrow em{color:var(--muted);font-style:normal;font-size:12px}
+.mname{font-weight:700}
+.mrev b{color:var(--green2)}
+.mbar{display:block;height:6px;border-radius:99px;background:rgba(255,255,255,.08);margin-top:6px;overflow:hidden}
+.mbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--green),var(--green2));box-shadow:0 0 12px rgba(34,197,94,.5)}
+@media (max-width:900px){
+  .mrow{grid-template-columns:1fr 1fr}
+  .mname{grid-column:1/-1;font-size:16px}
+  .mrev{grid-column:1/-1}
+  .monthbar select{flex:1;min-width:140px}
+  .monthbar .lbl,.monthbar .sp{display:none}
+}
+
 /* Print: only the invoice */
 @media print{
   @page{margin:12mm}
@@ -295,6 +323,17 @@ dialog::backdrop{background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(7px);bac
       <img class="logo logo-img" alt="" style="width:34px;height:34px"><b>Nexvora Design</b>
     </div>
 
+    <!-- MONTH BAR -->
+    <div class="card monthbar" id="monthbar">
+      <span class="lbl">Viewing</span>
+      <button class="btn sm" id="mPrev" title="Previous month" aria-label="Previous month">&lsaquo;</button>
+      <select id="monthSel" aria-label="Select month"></select>
+      <button class="btn sm" id="mNext" title="Next month" aria-label="Next month">&rsaquo;</button>
+      <span class="sp"></span>
+      <button class="chip" id="mNow">This month</button>
+      <button class="chip" id="mAll">All time</button>
+    </div>
+
     <!-- DASHBOARD -->
     <section class="view active" id="view-dashboard">
       <div class="card hero">
@@ -307,6 +346,7 @@ dialog::backdrop{background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(7px);bac
         <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:6px"><h2>Recent Orders</h2><button class="btn sm" data-go="orders">View all</button></div><div id="recentOrders"></div></div>
         <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:6px"><h2>Upcoming Tasks</h2><button class="btn sm" data-go="tasks">View all</button></div><div id="upcomingTasks"></div></div>
       </div>
+      <div class="card" style="margin-top:16px"><h2>Monthly Breakdown</h2><div class="sub" style="margin:2px 0 8px;font-size:13px">Tap a month to filter Orders, Tasks, Invoices and the dashboard.</div><div id="monthTable"></div></div>
     </section>
 
     <!-- ORDERS -->
@@ -413,6 +453,7 @@ dialog::backdrop{background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(7px);bac
     <div class="form-grid">
       <div class="field"><label>Client name *</label><input id="fClient" required></div>
       <div class="field"><label>Phone / WhatsApp</label><input id="fPhone" placeholder="07x xxx xxxx"></div>
+      <div class="field"><label>Order date</label><input id="fDate" type="date"></div>
       <div class="field"><label>Project type</label>
         <select id="fType"><option>Logo</option><option>Flyer</option><option>Banner</option><option>Mockup</option><option>Social Media Post</option><option>Business Card</option><option>Other</option></select></div>
       <div class="field"><label>Price (LKR) *</label><input id="fPrice" type="number" min="0" step="0.01" required></div>
@@ -451,6 +492,48 @@ function toast(msg,err){const t=$('#toast');t.textContent=msg;t.className='toast
 const statusCls=s=>s==='Done'?'b-done':s==='In Progress'?'b-progress':'b-pending';
 const payCls=p=>p==='Paid'?'b-paid':'b-unpaid';
 
+/* ---------- month helpers ---------- */
+const MKEY='apexGridStudio.month';
+let curMonth=(()=>{try{return sessionStorage.getItem(MKEY)||'all'}catch(e){return 'all'}})();
+const mk=d=>(d||'').slice(0,7);
+const monthName=k=>{if(!k)return 'No date';const [y,m]=k.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'})};
+const oDate=o=>o.date||(o.created?iso(o.created):'');
+const oMonth=o=>mk(oDate(o));
+const inM=k=>curMonth==='all'||k===curMonth;
+const fOrders=()=>S.orders.filter(o=>inM(oMonth(o)));
+const fInvoices=()=>S.invoices.filter(i=>inM(mk(i.date)));
+const tasksM=()=>allTasks().filter(t=>inM(t.month));
+const mLabel=()=>curMonth==='all'?'all time':monthName(curMonth);
+function setMonth(m){curMonth=m;try{sessionStorage.setItem(MKEY,m)}catch(e){}renderAll()}
+function ensureMonthVisible(k){
+  if(k&&curMonth!=='all'&&curMonth!==k){curMonth=k;try{sessionStorage.setItem(MKEY,k)}catch(e){}return true}
+  return false;
+}
+function monthKeys(){
+  const set=new Set([mk(todayISO())]);
+  S.orders.forEach(o=>set.add(oMonth(o)));
+  S.invoices.forEach(i=>i.date&&set.add(mk(i.date)));
+  allTasks().forEach(t=>t.month&&set.add(t.month));
+  if(curMonth!=='all')set.add(curMonth);
+  set.delete('');
+  return [...set].sort().reverse();
+}
+function renderMonthBar(){
+  const keys=monthKeys(),sel=$('#monthSel');
+  sel.innerHTML='<option value="all">All time</option>'+keys.map(k=>`<option value="${k}">${monthName(k)}</option>`).join('');
+  sel.value=curMonth;
+  const i=keys.indexOf(curMonth);
+  $('#mPrev').disabled=curMonth==='all'||i===keys.length-1;
+  $('#mNext').disabled=curMonth==='all'||i<=0;
+  $('#mNow').classList.toggle('active',curMonth===mk(todayISO()));
+  $('#mAll').classList.toggle('active',curMonth==='all');
+}
+$('#monthSel').addEventListener('change',e=>setMonth(e.target.value));
+$('#mPrev').onclick=()=>{const k=monthKeys(),i=k.indexOf(curMonth);if(i>=0&&k[i+1])setMonth(k[i+1])};
+$('#mNext').onclick=()=>{const k=monthKeys(),i=k.indexOf(curMonth);if(i>0)setMonth(k[i-1])};
+$('#mNow').onclick=()=>setMonth(mk(todayISO()));
+$('#mAll').onclick=()=>setMonth('all');
+
 /* ---------- storage ---------- */
 function defaults(){return{orders:[],tasks:[],invoices:[],settings:{name:'Nexvora Design',phone:'',email:'',bank:'Bank: \nAccount Name: \nAccount No: \nBranch: ',footer:'Thank you for your business!',counter:1}}}
 function sample(){
@@ -487,6 +570,7 @@ function load(){
   S.orders=S.orders||[];S.tasks=S.tasks||[];S.invoices=S.invoices||[];
   S.settings=Object.assign(d.settings,S.settings||{});
   if(S.settings.name==='Apex Grid Studio')S.settings.name='Nexvora Design';
+  let mig=false;S.tasks.forEach(t=>{if(!t.due&&!t.created){t.created=Date.now();mig=true}});if(mig)save();
   if((S.settings.bank||'').includes('Apex Grid Studio'))S.settings.bank=S.settings.bank.replace(/Apex Grid Studio/g,'Nexvora Design');
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Could not save: browser storage is full or blocked',1)}}
@@ -496,6 +580,7 @@ function go(v){
   $$('.view').forEach(e=>e.classList.toggle('active',e.id==='view-'+v));
   $$('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.go===v));
   closeMenu();window.scrollTo(0,0);
+  $('#monthbar').style.display=v==='settings'?'none':'';
   if(v==='invoice')renderInvoiceView();
   if(v==='settings')fillSettings();
 }
@@ -506,41 +591,54 @@ $('#menuBtn').onclick=openMenu;$('#overlay').onclick=closeMenu;
 
 /* ---------- derived tasks ---------- */
 function allTasks(){
-  const synced=S.orders.map(o=>({key:'o:'+o.id,kind:'order',id:o.id,text:`Deliver ${o.type} for ${o.client}`,done:o.status==='Done',due:o.deadline||'',sub:o.status}));
-  const custom=S.tasks.map(t=>({key:'t:'+t.id,kind:'custom',id:t.id,text:t.text,done:t.done,due:t.due||'',sub:''}));
+  const synced=S.orders.map(o=>({key:'o:'+o.id,kind:'order',id:o.id,text:`Deliver ${o.type} for ${o.client}`,done:o.status==='Done',due:o.deadline||'',sub:o.status,month:oMonth(o)}));
+  const custom=S.tasks.map(t=>({key:'t:'+t.id,kind:'custom',id:t.id,text:t.text,done:t.done,due:t.due||'',sub:'',month:mk(t.due||(t.created?iso(t.created):''))}));
   return synced.concat(custom);
 }
 
 /* ---------- render all ---------- */
-function renderAll(){renderDashboard();renderOrders();renderTasks();renderInvoiceList();renderInvoiceView()}
+function renderAll(){renderMonthBar();renderDashboard();renderOrders();renderTasks();renderInvoiceList();renderInvoiceView()}
 
 function renderDashboard(){
   $('#todayLabel').textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-  const tasks=allTasks(),pend=tasks.filter(t=>!t.done).length,comp=tasks.length-pend;
-  const rev=S.orders.filter(o=>o.paid==='Paid').reduce((a,o)=>a+Number(o.price||0),0);
-  const unp=S.invoices.filter(i=>!invPaid(i));
+  const lab=mLabel(),ords=fOrders(),tasks=tasksM(),pend=tasks.filter(t=>!t.done).length,comp=tasks.length-pend;
+  const rev=ords.filter(o=>o.paid==='Paid').reduce((a,o)=>a+Number(o.price||0),0);
+  const unp=fInvoices().filter(i=>!invPaid(i));
   const unpAmt=unp.reduce((a,i)=>a+Number(i.amount||0),0);
   $('#kpis').innerHTML=[
-    ['Total Orders',S.orders.length,'all time',''],
-    ['Pending Tasks',pend,'need attention',''],
-    ['Completed Tasks',comp,'finished',''],
-    ['Total Revenue',money(rev),'from paid orders','accent'],
+    ['Total Orders',ords.length,lab,''],
+    ['Pending Tasks',pend,lab==='all time'?'need attention':lab,''],
+    ['Completed Tasks',comp,lab==='all time'?'finished':lab,''],
+    ['Total Revenue',money(rev),'paid orders · '+lab,'accent'],
     ['Unpaid Invoices',unp.length,money(unpAmt)+' outstanding','']
   ].map(k=>`<div class="card kpi ${k[3]}"><span>${k[0]}</span><strong>${k[1]}</strong><small>${k[2]}</small></div>`).join('');
-  const rec=[...S.orders].sort((a,b)=>b.created-a.created).slice(0,5);
-  $('#recentOrders').innerHTML=rec.length?rec.map(o=>`<div class="list-item"><div><b>${esc(o.client)}</b><small>${esc(o.type)} · due ${fmtDate(o.deadline)}</small></div><div class="right"><div class="price">${money(o.price)}</div><span class="badge ${statusCls(o.status)}">${o.status}</span></div></div>`).join(''):'<div class="empty">No orders yet.</div>';
+  const rec=[...ords].sort((a,b)=>oDate(b).localeCompare(oDate(a))||b.created-a.created).slice(0,5);
+  $('#recentOrders').innerHTML=rec.length?rec.map(o=>`<div class="list-item"><div><b>${esc(o.client)}</b><small>${esc(o.type)} · due ${fmtDate(o.deadline)}</small></div><div class="right"><div class="price">${money(o.price)}</div><span class="badge ${statusCls(o.status)}">${o.status}</span></div></div>`).join(''):'<div class="empty">No orders in this period.</div>';
   const up=tasks.filter(t=>!t.done).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999')).slice(0,5);
   $('#upcomingTasks').innerHTML=up.length?up.map(t=>`<div class="list-item"><div><b>${esc(t.text)}</b><small>${t.due?'Due '+fmtDate(t.due):'No due date'}</small></div>${t.due&&t.due<todayISO()?'<span class="badge b-unpaid">Overdue</span>':''}</div>`).join(''):'<div class="empty">Nothing pending. 🎉</div>';
+  renderMonthTable();
 }
+function renderMonthTable(){
+  const map={},g=k=>map[k]||(map[k]={k,orders:0,done:0,rev:0,unpaid:0,inv:0});
+  S.orders.forEach(o=>{const m=g(oMonth(o)),pr=Number(o.price)||0;m.orders++;if(o.status==='Done')m.done++;if(o.paid==='Paid')m.rev+=pr;else m.unpaid+=pr});
+  S.invoices.forEach(i=>{if(mk(i.date))g(mk(i.date)).inv++});
+  const rows=Object.values(map).filter(r=>r.k).sort((a,b)=>b.k.localeCompare(a.k));
+  const max=Math.max(1,...rows.map(r=>r.rev));
+  $('#monthTable').innerHTML=rows.length?rows.map(r=>`<button class="mrow ${r.k===curMonth?'active':''}" data-month="${r.k}">
+    <span class="mname">${monthName(r.k)}</span>
+    <span><small>Orders</small>${r.orders} <em>(${r.done} done)</em></span>
+    <span><small>Invoices</small>${r.inv}</span>
+    <span class="mrev"><small>Revenue</small><b>${money(r.rev)}</b><span class="mbar"><i style="width:${(r.rev/max*100).toFixed(1)}%"></i></span></span>
+    <span><small>Unpaid orders</small>${money(r.unpaid)}</span></button>`).join(''):'<div class="empty">No data yet.</div>';
+}
+$('#monthTable').addEventListener('click',e=>{const b=e.target.closest('[data-month]');if(b)setMonth(curMonth===b.dataset.month?'all':b.dataset.month)});
 
 /* ---------- orders ---------- */
-function renderOrders(){
-  const q=$('#oSearch').value.trim().toLowerCase(),st=$('#oStatus').value,pay=$('#oPay').value;
-  const list=S.orders.filter(o=>(!st||o.status===st)&&(!pay||o.paid===pay)&&(!q||[o.client,o.phone,o.type,o.notes].join(' ').toLowerCase().includes(q))).sort((a,b)=>b.created-a.created);
-  $('#ordersList').innerHTML=list.length?list.map(o=>`
+function orderCard(o){return `
   <div class="card order">
     <div class="order-top"><div><h3>${esc(o.client)}</h3><div class="note">${esc(o.phone||'No phone')}</div></div><div class="price">${money(o.price)}</div></div>
     <div class="meta"><span class="badge b-progress" style="background:var(--panel2);color:var(--text);border-color:var(--line)">${esc(o.type)}</span><span class="badge ${statusCls(o.status)}">${o.status}</span><span class="badge ${payCls(o.paid)}">${o.paid}</span></div>
+    <div class="note">Ordered: ${fmtDate(oDate(o))}</div>
     <div class="note ${isOverdue(o)?'overdue':''}">Deadline: ${fmtDate(o.deadline)}${isOverdue(o)?' (overdue)':''}</div>
     ${o.notes?`<div class="note">${esc(o.notes)}</div>`:''}
     <div class="actions">
@@ -551,7 +649,21 @@ function renderOrders(){
       <button class="btn sm" data-a="edit" data-id="${o.id}">Edit</button>
       <button class="btn sm danger" data-a="del" data-id="${o.id}">Delete</button>
     </div>
-  </div>`).join(''):'<div class="card empty" style="grid-column:1/-1">No orders match. Add one with the button above.</div>';
+  </div>`}
+function renderOrders(){
+  const q=$('#oSearch').value.trim().toLowerCase(),st=$('#oStatus').value,pay=$('#oPay').value;
+  const list=fOrders().filter(o=>(!st||o.status===st)&&(!pay||o.paid===pay)&&(!q||[o.client,o.phone,o.type,o.notes].join(' ').toLowerCase().includes(q))).sort((a,b)=>oDate(b).localeCompare(oDate(a))||b.created-a.created);
+  let html='',last=null;
+  list.forEach(o=>{
+    const k=oMonth(o);
+    if(k!==last){
+      last=k;
+      const grp=list.filter(x=>oMonth(x)===k),tot=grp.reduce((a,x)=>a+Number(x.price||0),0),paid=grp.filter(x=>x.paid==='Paid').reduce((a,x)=>a+Number(x.price||0),0);
+      html+=`<div class="month-head"><b>${monthName(k)}</b><span>${grp.length} order${grp.length>1?'s':''} · Total ${money(tot)} · Paid ${money(paid)} · Unpaid ${money(tot-paid)}</span></div>`;
+    }
+    html+=orderCard(o);
+  });
+  $('#ordersList').innerHTML=html||`<div class="card empty" style="grid-column:1/-1">No orders for ${mLabel()}. Add one with the button above.</div>`;
 }
 ['oSearch','oStatus','oPay'].forEach(id=>$('#'+id).addEventListener('input',renderOrders));
 $('#ordersList').addEventListener('click',e=>{
@@ -573,7 +685,7 @@ window.openOrderModal=function(id){
   $('#orderDlgTitle').textContent=o?'Edit Order':'New Order';
   $('#oId').value=o?o.id:'';
   $('#fClient').value=o?o.client:'';$('#fPhone').value=o?o.phone:'';
-  $('#fType').value=o?o.type:'Logo';$('#fPrice').value=o?o.price:'';
+  $('#fDate').value=o?oDate(o):todayISO();$('#fType').value=o?o.type:'Logo';$('#fPrice').value=o?o.price:'';
   $('#fDeadline').value=o?o.deadline:addDays(7);$('#fStatus').value=o?o.status:'Pending';
   $('#fPaid').value=o?o.paid:'Unpaid';$('#fNotes').value=o?o.notes:'';
   orderDlg.showModal();
@@ -581,25 +693,34 @@ window.openOrderModal=function(id){
 $('#orderForm').addEventListener('submit',e=>{
   e.preventDefault();
   const id=$('#oId').value;
-  const data={client:$('#fClient').value.trim(),phone:$('#fPhone').value.trim(),type:$('#fType').value,price:parseFloat($('#fPrice').value)||0,deadline:$('#fDeadline').value,status:$('#fStatus').value,paid:$('#fPaid').value,notes:$('#fNotes').value.trim()};
+  const data={date:$('#fDate').value||todayISO(),client:$('#fClient').value.trim(),phone:$('#fPhone').value.trim(),type:$('#fType').value,price:parseFloat($('#fPrice').value)||0,deadline:$('#fDeadline').value,status:$('#fStatus').value,paid:$('#fPaid').value,notes:$('#fNotes').value.trim()};
   if(!data.client)return;
   if(id){Object.assign(S.orders.find(x=>x.id===id),data)}
   else S.orders.push(Object.assign({id:uid(),created:Date.now()},data));
-  orderDlg.close();commit(id?'Order updated':'Order added');
+  const sw=ensureMonthVisible(mk(data.date));
+  orderDlg.close();commit((id?'Order updated':'Order added')+(sw?' · showing '+monthName(curMonth):''));
 });
 
 /* ---------- tasks ---------- */
 function renderTasks(){
-  let t=allTasks();
+  let t=tasksM();
   if(taskFilter==='pending')t=t.filter(x=>!x.done);
   if(taskFilter==='done')t=t.filter(x=>x.done);
-  t.sort((a,b)=>(a.done-b.done)||(a.due||'9999').localeCompare(b.due||'9999'));
-  $('#taskList').innerHTML=t.length?t.map(x=>`
-   <div class="task ${x.done?'done':''}">
+  t.sort((a,b)=>(b.month||'').localeCompare(a.month||'')||(a.done-b.done)||(a.due||'9999').localeCompare(b.due||'9999'));
+  let html='',last=null;
+  t.forEach(x=>{
+    if(x.month!==last){
+      last=x.month;
+      const grp=t.filter(y=>y.month===x.month);
+      html+=`<div class="month-head"><b>${monthName(x.month)}</b><span>${grp.filter(y=>y.done).length} of ${grp.length} done</span></div>`;
+    }
+    html+=`<div class="task ${x.done?'done':''}">
      <input type="checkbox" ${x.done?'checked':''} data-k="${x.key}">
      <div class="t"><b>${esc(x.text)}</b>${x.kind==='order'?'<span class="tag">Order</span>':'<span class="tag">Custom</span>'}<br><small>${x.due?'Due '+fmtDate(x.due):'No due date'}${x.kind==='order'?' · '+x.sub:''}</small></div>
      ${x.kind==='custom'?`<button class="btn sm danger" data-del="${x.id}">Delete</button>`:`<button class="btn sm" data-go="orders">View</button>`}
-   </div>`).join(''):'<div class="empty">No tasks here.</div>';
+   </div>`;
+  });
+  $('#taskList').innerHTML=html||`<div class="empty">No tasks for ${mLabel()}.</div>`;
 }
 $('#taskList').addEventListener('change',e=>{
   const k=e.target.dataset.k;if(!k)return;
@@ -615,8 +736,9 @@ $('#taskList').addEventListener('click',e=>{
 $('#taskForm').addEventListener('submit',e=>{
   e.preventDefault();
   const text=$('#taskText').value.trim();if(!text)return;
-  S.tasks.push({id:uid(),text,done:false,due:$('#taskDue').value});
-  $('#taskText').value='';$('#taskDue').value='';commit('Task added');
+  const due=$('#taskDue').value;S.tasks.push({id:uid(),text,done:false,due,created:Date.now()});
+  const sw=ensureMonthVisible(mk(due||todayISO()));
+  $('#taskText').value='';$('#taskDue').value='';commit('Task added'+(sw?' · showing '+monthName(curMonth):''));
 });
 $$('[data-tf]').forEach(c=>c.onclick=()=>{taskFilter=c.dataset.tf;$$('[data-tf]').forEach(x=>x.classList.toggle('active',x===c));renderTasks()});
 
@@ -672,7 +794,8 @@ $('#iSave').onclick=()=>{
   if(rec.id){const i=S.invoices.findIndex(x=>x.id===rec.id);S.invoices[i]=rec}
   else{rec.id=uid();S.invoices.push(rec);S.settings.counter++;draft.id=rec.id}
   if(rec.orderId){const o=S.orders.find(x=>x.id===rec.orderId);if(o)o.paid=rec.paid}
-  save();renderAll();toast('Invoice saved');
+  const sw=ensureMonthVisible(mk(rec.date));
+  save();renderAll();toast('Invoice saved'+(sw?' · showing '+monthName(curMonth):''));
 };
 $('#iPrint').onclick=()=>{readDraft();renderPreview();window.print()};
 $('#iWa').onclick=()=>{
@@ -685,10 +808,20 @@ function copyText(t){
   return new Promise((res,rej)=>{const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity=0;document.body.appendChild(a);a.select();try{document.execCommand('copy')?res():rej()}catch(e){rej(e)}a.remove()});
 }
 function renderInvoiceList(){
-  const l=[...S.invoices].sort((a,b)=>b.date.localeCompare(a.date)||b.number.localeCompare(a.number));
-  $('#invList').innerHTML=l.length?l.map(i=>`<div class="list-item"><div><b>${esc(i.number)} · ${esc(i.client)}</b><small>${esc(i.service)} · ${fmtDate(i.date)}</small></div>
+  const l=fInvoices().sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.number.localeCompare(a.number));
+  let html='',last=null;
+  l.forEach(i=>{
+    const k=mk(i.date);
+    if(k!==last){
+      last=k;
+      const grp=l.filter(x=>mk(x.date)===k),tot=grp.reduce((a,x)=>a+Number(x.amount||0),0),unp=grp.filter(x=>!invPaid(x)).reduce((a,x)=>a+Number(x.amount||0),0);
+      html+=`<div class="month-head"><b>${monthName(k)}</b><span>${grp.length} invoice${grp.length>1?'s':''} · Total ${money(tot)} · Unpaid ${money(unp)}</span></div>`;
+    }
+    html+=`<div class="list-item"><div><b>${esc(i.number)} · ${esc(i.client)}</b><small>${esc(i.service)} · ${fmtDate(i.date)}</small></div>
     <div class="row"><span class="price">${money(i.amount)}</span><span class="badge ${invPaid(i)?'b-paid':'b-unpaid'}">${invPaid(i)?'Paid':'Unpaid'}</span>
-    <button class="btn sm" data-iopen="${i.id}">Open</button><button class="btn sm danger" data-idel="${i.id}">Delete</button></div></div>`).join(''):'<div class="empty">No saved invoices yet.</div>';
+    <button class="btn sm" data-iopen="${i.id}">Open</button><button class="btn sm danger" data-idel="${i.id}">Delete</button></div></div>`;
+  });
+  $('#invList').innerHTML=html||`<div class="empty">No saved invoices for ${mLabel()}.</div>`;
 }
 $('#invList').addEventListener('click',e=>{
   const o=e.target.closest('[data-iopen]'),d=e.target.closest('[data-idel]');
